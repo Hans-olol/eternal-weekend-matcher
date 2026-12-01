@@ -1,0 +1,821 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Eternal Weekend Europe Artist Matcher</title>
+  <style>
+    :root { color-scheme: dark; font-family: system-ui, sans-serif; background: #14142a; color: #fff; scroll-behavior: smooth; }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: linear-gradient(110deg, #121b31 0%, #2c194f 55%, #57167a 100%); background-attachment: fixed; }
+    .top-bar { background: #09090b; border-bottom: 1px solid #39333e; padding: 17px max(20px, calc((100% - 1120px) / 2)); font-weight: 750; letter-spacing: .06em; font-size: .85rem; text-transform: uppercase; }
+    .top-bar span { color: #dfb779; }
+    main { max-width: 1120px; margin: auto; padding: 48px 20px 80px; }
+    h1 { font-size: clamp(2rem, 5vw, 3.4rem); line-height: 1.05; margin: 10px 0 16px; }
+    h2 { margin: 0 0 12px; }
+    p { line-height: 1.6; }
+    a { color: #ebdcff; }
+    .eyebrow { color: #d3b87c; letter-spacing: .12em; font-weight: 700; font-size: .8rem; text-transform: uppercase; }
+    .intro { max-width: 740px; color: #e2dbea; font-size: 1.08rem; }
+    .index-links { display: flex; flex-wrap: wrap; gap: 10px 20px; }
+    .index-links a { font-weight: 650; }
+    .panel, .artist { background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.13); border-radius: 14px; padding: 24px; margin-top: 20px; }
+    .artist { background: rgba(0,0,0,.12); }
+    label { display: block; font-weight: 650; margin-bottom: 8px; }
+    textarea { width: 100%; min-height: 210px; padding: 14px; resize: vertical; color: inherit; background: rgba(12,10,27,.75); border: 1px solid #8a779d; border-radius: 8px; font: .95rem/1.5 ui-monospace, monospace; }
+    textarea:focus, button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid #c9ab6a; outline-offset: 3px; }
+    input[type=file] { max-width: 100%; margin: 12px 0 0; }
+    input[type=search], select { width: 100%; padding: 10px; color: inherit; background: #211830; border: 1px solid #8a779d; border-radius: 8px; font: inherit; }
+    button { background: #e6ca8d; color: #1b1b1d; font: inherit; font-weight: 750; padding: 12px 20px; border: 0; border-radius: 8px; cursor: pointer; margin-top: 18px; }
+    button:disabled { opacity: .6; cursor: wait; }
+    .secondary { background: #50346d; color: #fff; }
+    .secondary:hover { background: #69458b; }
+    .small-button { font-size: .8rem; padding: 8px 10px; margin-top: 4px; }
+    .artist-list { display: flex; flex-wrap: wrap; gap: 8px; }
+    .artist-list button { margin: 0; padding: 9px 12px; font-size: .9rem; }
+    .artist-list button[aria-pressed="true"] { background: #e6ca8d; color: #1b1b1d; }
+    .filters { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 14px; margin: 16px 0; }
+    .actions { display: flex; flex-wrap: wrap; gap: 10px; }
+    .pack-row { border-top: 1px solid rgba(255,255,255,.2); padding: 12px 0; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .pack-row span { flex: 1 1 250px; overflow-wrap: anywhere; }
+    .pack-row button { margin: 0; }
+    .help, .muted { color: #e2dbea; font-size: .92rem; }
+    code { color: #f0d7a1; }
+    .status { margin: 18px 0 0; white-space: pre-wrap; }
+    .error { color: #ffb6ad; }
+    .warning { color: #f2d394; white-space: pre-wrap; overflow-wrap: anywhere; }
+    .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 16px; }
+    .card { min-width: 0; padding: 10px; border-radius: 10px; background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.1); }
+    .card img { display: block; width: 100%; height: auto; border-radius: 4.75% / 3.5%; }
+    .preview-trigger { display: block; width: 100%; padding: 0; margin: 0 0 6px; background: transparent; border-radius: 4.75% / 3.5%; }
+    .preview-trigger:hover { outline: 2px solid #dfb779; }
+    .preview-missing { padding: 14px; background: #20172d; border-radius: 8px; color: #f4d8b8; font-size: .85rem; }
+    dialog { max-width: min(94vw, 600px); max-height: 94vh; padding: 16px; background: #241a35; color: white; border: 1px solid #a48db8; border-radius: 12px; }
+    dialog::backdrop { background: rgba(0,0,0,.8); }
+    dialog img { display: block; max-width: 100%; max-height: 75vh; width: auto; height: auto; margin: auto; }
+    dialog button { display: block; margin: 12px auto 0; }
+    .card p { font-size: .88rem; line-height: 1.35; margin: 8px 0; overflow-wrap: anywhere; }
+    details { margin-top: 18px; }
+    summary { cursor: pointer; }
+    footer { margin-top: 32px; font-size: .83rem; color: #a7afbf; }
+    @media print {
+      body { background: white; color: black; }
+      .top-bar { display: none; }
+      main { padding: 0; }
+      main > :not(#packing-list) { display: none; }
+      #packing-list { color: black; background: white; border: 0; }
+      #packing-list button, #packing-list .help, #pack-status { display: none; }
+      .pack-row { border-color: #ccc; }
+    }
+  </style>
+</head>
+<body>
+<header class="top-bar"><span>Eternal Weekend Europe</span> · Artist Matcher 2026</header>
+<main>
+  <div class="eyebrow">Eternal Weekend Europe 2026</div>
+  <h1>Find cards for your artists.</h1>
+  <p class="intro">Find the exact printings in your collection illustrated by the event's featured artists. Paste a list or upload a collection file, and bring your favorites along for signing.</p>
+  <aside class="panel" aria-label="Browser and connection help">
+    <p id="startup-status" class="warning" role="status">The tool has not started. If this message stays visible, this phone's file or attachment preview may be blocking JavaScript. Open the tool in a full browser. Sharing a hosted HTTPS link is more reliable than an HTML attachment on phones.</p>
+    <p class="help">Internet access to Scryfall is required for cards and images. If loading fails, check your connection and use Retry gallery below. You can also <a href="https://api.scryfall.com/cards/m15/127" target="_blank" rel="noopener noreferrer">test access to Scryfall</a>. A working link does not guarantee that an attachment viewer allows the tool's requests.</p>
+  </aside>
+
+  <nav class="panel" aria-label="Page index">
+    <h2>Explore the tool</h2>
+    <div class="index-links">
+      <a href="#card-list">Your card list</a>
+      <a href="#matches">Your matches</a>
+      <a href="#gallery">All cards gallery</a>
+      <a href="#packing-list">Packing list</a>
+    </div>
+  </nav>
+  <section id="card-list" class="panel" aria-labelledby="input-heading">
+    <h2 id="input-heading">Your card list</h2>
+    <p class="help">Paste a Moxfield <strong>Export → MTG Arena</strong> list or upload a ManaBox CSV export. CSV rows need a Scryfall ID or both a set code and collector number; names or set names alone cannot identify an exact printing. Text lists need a name, set code and collector number, for example <code>1 Aggressive Mining (M15) 127</code>. A Moxfield link alone cannot be imported. Matches count copies by printing; foil status and other collection details are not shown separately.</p>
+    <label for="collection">Paste your list</label>
+    <textarea id="collection" spellcheck="false" placeholder="1 Aggressive Mining (M15) 127&#10;2 Apothecary Geist (SOI) 4"></textarea>
+    <label for="file" class="help">Or load a .txt or .csv file</label>
+    <input id="file" type="file" accept=".txt,.csv,text/plain,text/csv">
+    <p id="file-status" class="help" role="status" aria-live="polite">No file selected. The pasted list will be used.</p>
+    <button id="clear-file" type="button" class="secondary small-button" hidden>Remove file and use pasted list</button>
+    <div><button id="match" type="button">Find my matches</button></div>
+    <p class="help">Card set codes, collector numbers and Scryfall IDs are sent to <a href="https://scryfall.com/docs/api" target="_blank" rel="noopener noreferrer">Scryfall</a> to look up printings. Large collections may take a minute or more; keep this page open while the lookup runs. The artist list is a snapshot of the <a href="https://eternalweekendeu.4seasonstournaments.com/artists" target="_blank" rel="noopener noreferrer">event website</a>; check there for lineup changes.</p>
+    <p id="status" class="status" role="status" aria-live="polite"></p>
+  </section>
+  <section id="matches" class="panel" aria-labelledby="matches-heading">
+    <h2 id="matches-heading">Your matches</h2>
+    <div class="filters">
+      <div><label for="match-artist">Artist</label><select id="match-artist"><option value="">All artists</option></select></div>
+      <div><label for="match-name">Card name</label><input id="match-name" type="search" placeholder="Filter your matches"></div>
+    </div>
+    <p class="help">Add a card to your packing list using the button below its image.</p>
+    <div id="results" aria-label="Matching artists"><p class="muted">Run a lookup to see your matches here.</p></div>
+  </section>
+  <section id="issues" aria-live="polite"></section>
+  <section id="gallery" class="panel" aria-labelledby="gallery-heading">
+    <h2 id="gallery-heading">All cards gallery</h2>
+    <p class="help">Choose an artist to browse their cards, or see all artists together. Click a card image for a larger preview. Scryfall's default-language printings include variants, tokens and other extras. The artwork filter shows one representative printing per card artwork; switch to all printings to choose a specific edition. Gallery cards are not necessarily in your collection. Images load as you browse.</p>
+    <h3>Featured artists</h3>
+    <div id="gallery-artists" class="artist-list" role="group" aria-label="Filter gallery by artist"></div>
+    <div class="filters">
+      <div><label for="gallery-name">Card name</label><input id="gallery-name" type="search" placeholder="Filter by card name"></div>
+      <div><label for="gallery-artwork">Printings</label><select id="gallery-artwork"><option value="artwork">One per artwork</option><option value="all">All printings</option></select></div>
+    </div>
+    <h3 id="gallery-selection">All artists</h3>
+    <p id="gallery-status" class="status" role="status" aria-live="polite">Loading the gallery…</p>
+    <p id="gallery-count" class="muted"></p>
+    <button id="gallery-retry" type="button" class="secondary" hidden>Retry gallery</button>
+    <div id="gallery-results" class="cards"></div>
+    <button id="gallery-more" type="button" class="secondary" hidden>Show more cards</button>
+  </section>
+  <section id="packing-list" class="panel" aria-labelledby="pack-heading">
+    <h2 id="pack-heading">Packing list</h2>
+    <p class="help">Add cards from your matches or the gallery, adjust quantities and print or download your list. It is saved in this browser on this device.</p>
+    <p id="pack-status" role="status" aria-live="polite"></p>
+    <div id="pack-items"></div>
+    <div class="actions">
+      <button id="pack-download" type="button" class="secondary">Download list</button>
+      <button id="pack-print" type="button" class="secondary">Print list</button>
+    </div>
+  </section>
+  <footer>Card data and images provided by Scryfall. Magic: The Gathering is a trademark of Wizards of the Coast. This is an unofficial fan tool.</footer>
+</main>
+<dialog id="card-preview" aria-labelledby="preview-title">
+  <h2 id="preview-title"></h2>
+  <img id="preview-image" alt="">
+  <p id="preview-error" class="error" hidden>Preview unavailable. Please open this card on Scryfall instead.</p>
+  <button id="preview-close" type="button" class="secondary">Close preview</button>
+</dialog>
+<script>
+"use strict";
+const embeddedData = document.getElementById("offline-data");
+const offlineData = embeddedData ? JSON.parse(embeddedData.textContent) : null;
+document.getElementById("startup-status").textContent = "The tool is starting…";
+
+const artists = [
+  "Franz Vohwinkel", "Bryon Wackwitz", "Jeff Laubenstein", "Richard Thomas",
+  "Daren Bader", "Susan van Camp", "Matteo Bassini", "Dany Orizio", "RK Post",
+  "Aleksi Briclot", "Karl Kopinski", "Michele Giorgi", "Rob Alexander",
+  "Jesper Ejsing", "Sierra Rush"
+];
+const collection = document.getElementById("collection");
+const fileInput = document.getElementById("file");
+const fileStatus = document.getElementById("file-status");
+const clearFile = document.getElementById("clear-file");
+const matchButton = document.getElementById("match");
+const status = document.getElementById("status");
+const results = document.getElementById("results");
+const issues = document.getElementById("issues");
+const matchArtist = document.getElementById("match-artist");
+const matchName = document.getElementById("match-name");
+const galleryArtists = document.getElementById("gallery-artists");
+const gallerySelection = document.getElementById("gallery-selection");
+const galleryName = document.getElementById("gallery-name");
+const galleryArtwork = document.getElementById("gallery-artwork");
+const galleryStatus = document.getElementById("gallery-status");
+const galleryCount = document.getElementById("gallery-count");
+const galleryResults = document.getElementById("gallery-results");
+const galleryMore = document.getElementById("gallery-more");
+const galleryRetry = document.getElementById("gallery-retry");
+const preview = document.getElementById("card-preview");
+const previewTitle = document.getElementById("preview-title");
+const previewImage = document.getElementById("preview-image");
+const previewError = document.getElementById("preview-error");
+const packItems = document.getElementById("pack-items");
+const packStatus = document.getElementById("pack-status");
+const packDownload = document.getElementById("pack-download");
+const packPrint = document.getElementById("pack-print");
+const storageKey = "eternal-weekend-2026-packing-list-v1";
+let matchGroups = [];
+let galleryCards = [];
+let galleryVisible = 60;
+let galleryArtist = "";
+let galleryRun = 0;
+let galleryNextPage = null;
+let galleryComplete = false;
+let galleryRendered = [];
+let galleryRenderedArtist = null;
+let packingList = [];
+let apiQueue = Promise.resolve();
+let nextApiTime = 0;
+let uploadedList = null;
+let fileReadVersion = 0;
+
+for (const artist of [...artists].sort((a, b) => a.localeCompare(b))) {
+  const option = document.createElement("option");
+  option.value = artist;
+  option.textContent = artist;
+  matchArtist.append(option);
+}
+for (const artist of ["", ...[...artists].sort((a, b) => a.localeCompare(b))]) {
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = "secondary";
+  button.textContent = artist || "All artists";
+  button.setAttribute("aria-pressed", String(!artist));
+  button.addEventListener("click", () => {
+    galleryArtist = artist;
+    galleryName.value = "";
+    galleryVisible = 60;
+    gallerySelection.textContent = artist || "All artists";
+    for (const item of galleryArtists.children) item.setAttribute("aria-pressed", String(item === button));
+    renderGallery();
+  });
+  galleryArtists.append(button);
+}
+
+function scryfallRequest(url, options = {}) {
+  const request = apiQueue.then(async () => {
+    for (let attempt = 0; attempt < 3; attempt++) {
+      await new Promise(resolve => setTimeout(resolve, Math.max(0, nextApiTime - Date.now())));
+      nextApiTime = Date.now() + 600;
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), 20000);
+      try {
+        const response = await fetch(url, { ...options, signal: controller.signal });
+        if (!response.ok) {
+          if (response.status === 429) nextApiTime = Date.now() + 30000;
+          const error = new Error(`Scryfall returned HTTP ${response.status}${response.status === 429 ? "; please wait 30 seconds before trying again" : ""}.`);
+          error.status = response.status;
+          throw error;
+        }
+        return await response.json();
+      } catch (error) {
+        const transient = error.name === "AbortError" || error instanceof TypeError || [500, 502, 503, 504].includes(error.status);
+        if (transient && attempt < 2) {
+          nextApiTime = Math.max(nextApiTime, Date.now() + 1000 * (attempt + 1));
+          continue;
+        }
+        if (error.name === "AbortError" || error instanceof TypeError) {
+          throw new Error("Cannot reach Scryfall. Check your internet connection. If you opened an HTML attachment or local file on a phone, its viewer may block network requests; use a hosted HTTPS version in Safari or Chrome.");
+        }
+        throw error;
+      } finally {
+        clearTimeout(timeout);
+      }
+    }
+  });
+  apiQueue = request.catch(() => {});
+  return request;
+}
+
+function normalized(value) {
+  return value.normalize("NFKC").toLowerCase().trim().replace(/\s+/g, " ");
+}
+
+function parseList(text) {
+  const entries = [];
+  const problems = [];
+  const lines = text.replace(/^\uFEFF/, "").split(/\r?\n/);
+  lines.forEach((line, index) => {
+    const trimmed = line.trim();
+    if (!trimmed || /^(deck|commander|companions?|sideboard|maybeboard|mainboard|creatures|lands|spells|artifacts|enchantments|instants|sorceries|planeswalkers):?$/i.test(trimmed) || trimmed.startsWith("//")) return;
+    const match = trimmed.match(/^(?:(\d+)\s*x?\s+)?(.+?)\s+\(([a-z0-9]+)\)\s+([a-z0-9★-]+)(?:\s+\*[A-Za-z]+\*)?$/i);
+    if (!match) {
+      problems.push(`Line ${index + 1}: ${trimmed} — include a set code and collector number.`);
+      return;
+    }
+    const quantity = match[1] ? Number(match[1]) : 1;
+    if (!Number.isSafeInteger(quantity) || quantity < 1) {
+      problems.push(`Line ${index + 1}: quantity must be a positive whole number.`);
+      return;
+    }
+    entries.push({ name: match[2].trim(), set: match[3].toLowerCase(), number: match[4].toLowerCase(), quantity, line: index + 1 });
+  });
+  return { entries, problems };
+}
+
+function parseCsv(text) {
+  const rows = [];
+  let fields = [], field = "", line = 1, startLine = 1, quoted = false, closedQuote = false;
+  const input = text.replace(/^\uFEFF/, "");
+  for (let i = 0; i < input.length; i++) {
+    const char = input[i];
+    if (quoted) {
+      if (char === '"' && input[i + 1] === '"') { field += '"'; i++; }
+      else if (char === '"') { quoted = false; closedQuote = true; }
+      else {
+        field += char;
+        if (char === "\n") line++;
+      }
+    } else if (char === '"' && field === "" && !closedQuote) {
+      quoted = true;
+    } else if (char === "," || char === "\n" || char === "\r") {
+      fields.push(field);
+      field = "";
+      closedQuote = false;
+      if (char !== ",") {
+        rows.push({ fields, line: startLine });
+        fields = [];
+        if (char === "\r" && input[i + 1] === "\n") i++;
+        line++;
+        startLine = line;
+      }
+    } else if (char === '"' || (closedQuote && !/\s/.test(char))) {
+      throw new Error(`Invalid CSV quoting at line ${line}.`);
+    } else if (!closedQuote) {
+      field += char;
+    }
+  }
+  if (quoted) throw new Error(`Unclosed quoted CSV field starting on line ${startLine}.`);
+  if (fields.length || field || closedQuote) rows.push({ fields: [...fields, field], line: startLine });
+  if (!rows.length) throw new Error("The CSV file is empty.");
+  const headers = rows[0].fields.map(header => normalized(header));
+  const find = (...names) => headers.findIndex(header => names.includes(header));
+  const columns = {
+    name: find("name", "card name"),
+    set: find("set code"),
+    number: find("collector number", "card number"),
+    id: find("scryfall id"),
+    quantity: find("quantity")
+  };
+  if (columns.id < 0 && (columns.set < 0 || columns.number < 0)) throw new Error("CSV needs a Scryfall ID column or both Set code and Collector number columns.");
+  const entries = [], problems = [];
+  for (const row of rows.slice(1)) {
+    if (row.fields.every(value => !value.trim())) continue;
+    if (row.fields.length !== headers.length) {
+      problems.push(`Line ${row.line}: expected ${headers.length} CSV columns, found ${row.fields.length}.`);
+      continue;
+    }
+    const get = column => column < 0 ? "" : row.fields[column].trim();
+    const name = get(columns.name);
+    const set = get(columns.set).toLowerCase();
+    const number = get(columns.number).toLowerCase();
+    const id = get(columns.id).toLowerCase();
+    const rawQuantity = get(columns.quantity);
+    const quantity = rawQuantity ? Number(rawQuantity) : 1;
+    if ((rawQuantity && !/^\d+$/.test(rawQuantity)) || !Number.isSafeInteger(quantity) || quantity < 1) {
+      problems.push(`Line ${row.line}: quantity must be a positive whole number.`);
+    } else if (id && !/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/.test(id)) {
+      problems.push(`Line ${row.line}: invalid Scryfall ID "${id}".`);
+    } else if (!id && (!set || !number)) {
+      problems.push(`Line ${row.line}: ${name || "card"} — provide a Scryfall ID or both set code and collector number.`);
+    } else {
+      entries.push({ name, set, number, id, quantity, line: row.line });
+    }
+  }
+  return { entries, problems };
+}
+
+function parseInput(text, isCsv = false) {
+  const firstLine = text.replace(/^\uFEFF/, "").split(/\r?\n/, 1)[0];
+  const looksLikeCsv = /(?:^|,)\s*"?\s*(?:scryfall id|set code|collector number|card number)\s*"?(?:,|$)/i.test(firstLine);
+  return isCsv || looksLikeCsv ? parseCsv(text) : parseList(text);
+}
+
+function entryKey(entry) {
+  return entry.id ? `id:${entry.id}` : `printing:${cardKey(entry.set, entry.number)}`;
+}
+
+function cardKey(set, number) {
+  return `${set.toLowerCase()}:${number.toLowerCase()}`;
+}
+
+function nameMatches(input, card) {
+  const names = [card.name, card.printed_name, ...(card.card_faces || []).flatMap(face => [face.name, face.printed_name])].filter(Boolean);
+  const target = normalized(input);
+  return names.some(name => normalized(name) === target);
+}
+
+function cardArtists(card) {
+  const credits = [card.artist, ...(card.card_faces || []).map(face => face.artist)].filter(Boolean).join(" & ");
+  const credited = credits.split(/\s+&\s+/).map(normalized);
+  return artists.filter(artist => credited.includes(normalized(artist)));
+}
+
+function savePackingList() {
+  try {
+    localStorage.setItem(storageKey, JSON.stringify(packingList));
+    packStatus.className = "muted";
+    packStatus.textContent = "Saved in this browser.";
+  } catch (error) {
+    packStatus.className = "error";
+    packStatus.textContent = `Could not save your packing list in this browser: ${error.message}. Download it to keep a copy.`;
+  }
+}
+
+function renderPackingList() {
+  packItems.replaceChildren();
+  packDownload.disabled = packPrint.disabled = packingList.length === 0;
+  if (!packingList.length) {
+    const empty = document.createElement("p");
+    empty.className = "muted";
+    empty.textContent = "Your packing list is empty.";
+    packItems.append(empty);
+    return;
+  }
+  for (const item of packingList) {
+    const row = document.createElement("div");
+    row.className = "pack-row";
+    const label = document.createElement("span");
+    label.textContent = `${item.quantity} × ${item.name} (${item.set.toUpperCase()}) ${item.number} — ${item.artist}`;
+    row.append(label);
+    for (const [text, change, title] of [["−", -1, "Remove one"], ["+", 1, "Add one"]]) {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "secondary small-button";
+      button.textContent = text;
+      button.setAttribute("aria-label", `${title} ${item.name} for ${item.artist}`);
+      button.addEventListener("click", () => {
+        if (change > 0 && item.quantity >= Number.MAX_SAFE_INTEGER) {
+          packStatus.className = "error";
+          packStatus.textContent = "The maximum quantity has been reached.";
+          return;
+        }
+        item.quantity += change;
+        if (item.quantity === 0) packingList = packingList.filter(entry => entry !== item);
+        savePackingList();
+        renderPackingList();
+      });
+      row.append(button);
+    }
+    const remove = document.createElement("button");
+    remove.type = "button";
+    remove.className = "secondary small-button";
+    remove.textContent = "Remove";
+    remove.setAttribute("aria-label", `Remove ${item.name} for ${item.artist} from packing list`);
+    remove.addEventListener("click", () => {
+      packingList = packingList.filter(entry => entry !== item);
+      savePackingList();
+      renderPackingList();
+    });
+    row.append(remove);
+    packItems.append(row);
+  }
+}
+
+function addToPackingList(card, artist) {
+  const existing = packingList.find(item => item.artist === artist && cardKey(item.set, item.number) === cardKey(card.set, card.collector_number));
+  if (existing) {
+    if (existing.quantity >= Number.MAX_SAFE_INTEGER) {
+      packStatus.className = "error";
+      packStatus.textContent = "The maximum quantity has been reached.";
+      return;
+    }
+    existing.quantity++;
+  } else {
+    packingList.push({ name: card.name, set: card.set, number: card.collector_number, artist, quantity: 1 });
+  }
+  savePackingList();
+  renderPackingList();
+}
+
+function createCard(card, artist, quantity) {
+  const wrapper = document.createElement("div");
+  wrapper.className = "card";
+  const images = card.image_uris?.normal
+    ? [{ url: card.image_uris.normal, name: card.name }]
+    : (card.card_faces || []).filter(face => face.image_uris?.normal).map(face => ({ url: face.image_uris.normal, name: face.name }));
+  for (const imageData of images) {
+    const trigger = document.createElement("button");
+    trigger.type = "button";
+    trigger.className = "preview-trigger";
+    trigger.setAttribute("aria-label", `Preview ${imageData.name}`);
+    const image = document.createElement("img");
+    const imageUrl = offlineData ? offlineData.images[imageData.url] : imageData.url;
+    image.src = imageUrl;
+    image.alt = imageData.name;
+    image.loading = "lazy";
+    image.addEventListener("error", () => {
+      const message = document.createElement("p");
+      message.className = "preview-missing";
+      message.textContent = "Image unavailable. Open this card on Scryfall using the link below.";
+      trigger.replaceWith(message);
+    });
+    trigger.addEventListener("click", () => {
+      previewTitle.textContent = imageData.name;
+      previewImage.hidden = false;
+      previewError.hidden = true;
+      previewImage.alt = imageData.name;
+      previewImage.src = imageUrl;
+      preview.showModal();
+    });
+    trigger.append(image);
+    wrapper.append(trigger);
+  }
+  if (!images.length) {
+    const message = document.createElement("p");
+    message.className = "preview-missing";
+    message.textContent = "No preview image is available for this printing.";
+    wrapper.append(message);
+  }
+  const caption = document.createElement("p");
+  const link = document.createElement("a");
+  link.href = card.scryfall_uri;
+  link.target = "_blank";
+  link.rel = "noopener noreferrer";
+  link.textContent = card.name;
+  caption.append(link, document.createElement("br"), document.createTextNode(`${quantity == null ? "" : `${quantity} × `}${card.set.toUpperCase()} #${card.collector_number}`));
+  const credited = cardArtists(card);
+  caption.append(document.createElement("br"), document.createTextNode(credited.join(", ")));
+  wrapper.append(caption);
+  const packArtists = artist ? [artist] : credited;
+  for (const packArtist of packArtists) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "secondary small-button";
+    button.textContent = packArtists.length > 1 ? `Add for ${packArtist}` : "Add to packing list";
+    button.setAttribute("aria-label", `Add ${card.name} to packing list for ${packArtist}`);
+    button.addEventListener("click", () => addToPackingList(card, packArtist));
+    wrapper.append(button);
+  }
+  return wrapper;
+}
+
+function addProblemList(messages) {
+  if (!messages.length) return;
+  const box = document.createElement("details");
+  box.className = "panel";
+  box.open = true;
+  const summary = document.createElement("summary");
+  summary.textContent = `${messages.length} line${messages.length === 1 ? "" : "s"} need attention`;
+  const list = document.createElement("ul");
+  list.className = "warning";
+  for (const message of messages) {
+    const item = document.createElement("li");
+    item.textContent = message;
+    list.append(item);
+  }
+  box.append(summary, list);
+  issues.append(box);
+}
+
+function renderMatches() {
+  results.replaceChildren();
+  const term = normalized(matchName.value);
+  let visible = 0;
+  for (const [artist, allCards] of matchGroups) {
+    if (matchArtist.value && matchArtist.value !== artist) continue;
+    const cards = allCards.filter(item => normalized(item.card.name).includes(term));
+    if (!cards.length) continue;
+    visible += cards.length;
+    const section = document.createElement("section");
+    section.className = "artist";
+    const heading = document.createElement("h2");
+    heading.textContent = `${artist} · ${cards.reduce((sum, item) => sum + item.quantity, 0)} card${cards.reduce((sum, item) => sum + item.quantity, 0) === 1 ? "" : "s"}`;
+    const grid = document.createElement("div");
+    grid.className = "cards";
+    cards.sort((a, b) => a.card.name.localeCompare(b.card.name));
+    for (const { card, quantity } of cards) grid.append(createCard(card, artist, quantity));
+    section.append(heading, grid);
+    results.append(section);
+  }
+  if (!visible) {
+    const empty = document.createElement("p");
+    empty.className = "muted";
+    empty.textContent = matchGroups.length ? "No matches for these filters." : "No matching cards to show yet.";
+    results.append(empty);
+  }
+}
+
+function renderGallery() {
+  const term = normalized(galleryName.value);
+  const filtered = galleryCards.filter(card => normalized(card.name).includes(term) && (!galleryArtist || cardArtists(card).includes(galleryArtist)));
+  const seen = new Set();
+  const displayed = galleryArtwork.value === "all" ? filtered : filtered.filter(card => {
+    const faceIds = (card.card_faces || []).map(face => face.illustration_id);
+    const illustrationIds = faceIds.length > 0 && faceIds.every(Boolean) ? faceIds : !faceIds.length && card.illustration_id ? [card.illustration_id] : null;
+    if (!illustrationIds) return true;
+    const key = JSON.stringify([normalized(card.name), illustrationIds]);
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+  const limit = galleryArtist ? displayed.length : galleryVisible;
+  const visible = displayed.slice(0, limit);
+  const keys = visible.map(card => card.id || cardKey(card.set, card.collector_number));
+  const canAppend = galleryRenderedArtist === galleryArtist && galleryRendered.length <= keys.length && galleryRendered.every((key, index) => keys[index] === key);
+  if (!canAppend) {
+    galleryResults.replaceChildren();
+    galleryRendered = [];
+  }
+  const fragment = document.createDocumentFragment();
+  for (const card of visible.slice(galleryRendered.length)) fragment.append(createCard(card, galleryArtist, null));
+  galleryResults.append(fragment);
+  galleryRendered = keys;
+  galleryRenderedArtist = galleryArtist;
+  galleryMore.hidden = displayed.length <= limit;
+  const hidden = filtered.length - displayed.length;
+  galleryCount.textContent = `Showing ${Math.min(displayed.length, limit)} of ${displayed.length} loaded matching printings.${hidden ? ` ${hidden} repeated-art printing${hidden === 1 ? "" : "s"} hidden.` : ""}`;
+  return displayed.length;
+}
+
+async function loadGallery() {
+  if (offlineData) {
+    galleryCards = offlineData.cards;
+    galleryComplete = true;
+    galleryRetry.hidden = true;
+    renderGallery();
+    const unavailable = galleryCards.filter(card => !card.image_uris && !(card.card_faces || []).some(face => face.image_uris)).length;
+    galleryStatus.textContent = `Offline snapshot: ${galleryCards.length} printings, saved ${offlineData.date}. Available previews are embedded.${unavailable ? ` Scryfall has no preview for ${unavailable} printings.` : ""}`;
+    return;
+  }
+  const run = ++galleryRun;
+  galleryRetry.hidden = true;
+  galleryStatus.className = "status";
+  galleryStatus.textContent = galleryCards.length ? `Resuming after ${galleryCards.length} loaded printings…` : "Connecting to Scryfall; loading all artists’ printings…";
+  const query = `(${artists.map(artist => `artist:"${artist}"`).join(" or ")})`;
+  const params = new URLSearchParams({ q: query, unique: "prints", include_extras: "true", include_variations: "true" });
+  if (galleryComplete) return;
+  galleryNextPage = galleryNextPage || `https://api.scryfall.com/cards/search?${params}`;
+  try {
+    while (galleryNextPage) {
+      const data = await scryfallRequest(galleryNextPage, { headers: { Accept: "application/json" } });
+      if (run !== galleryRun) return;
+      if (!Array.isArray(data.data) || typeof data.has_more !== "boolean" || (data.has_more && !data.next_page)) throw new Error("Scryfall returned an unexpected gallery response.");
+      galleryCards.push(...data.data.filter(card => cardArtists(card).length));
+      renderGallery();
+      galleryStatus.textContent = `Loaded ${galleryCards.length} printings${data.has_more ? " so far; loading more…" : "."}`;
+      galleryNextPage = data.has_more ? data.next_page : null;
+    }
+    galleryComplete = true;
+    galleryStatus.textContent = `Loaded ${galleryCards.length} printings from all featured artists.`;
+  } catch (error) {
+    if (run !== galleryRun) return;
+    if (error.status === 404 && !galleryCards.length) {
+      galleryStatus.textContent = "No printings found for the featured artists.";
+    } else {
+      galleryStatus.className = "status error";
+      galleryStatus.textContent = `Could not load the complete gallery. ${galleryCards.length} printings remain available. ${error.message} Retry will resume where loading stopped.`;
+      galleryRetry.hidden = false;
+    }
+  }
+}
+
+matchArtist.addEventListener("change", renderMatches);
+matchName.addEventListener("input", renderMatches);
+galleryRetry.addEventListener("click", loadGallery);
+galleryName.addEventListener("input", () => { galleryVisible = 60; renderGallery(); });
+galleryArtwork.addEventListener("change", () => { galleryVisible = 60; renderGallery(); });
+galleryMore.addEventListener("click", () => { galleryVisible += 60; renderGallery(); });
+document.getElementById("preview-close").addEventListener("click", () => preview.close());
+previewImage.addEventListener("error", () => { previewImage.hidden = true; previewError.hidden = false; });
+packPrint.addEventListener("click", () => window.print());
+packDownload.addEventListener("click", () => {
+  const text = packingList.map(item => `${item.quantity} ${item.name} (${item.set.toUpperCase()}) ${item.number} — ${item.artist}`).join("\n") + "\n";
+  const url = URL.createObjectURL(new Blob([text], { type: "text/plain;charset=utf-8" }));
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = "eternal-weekend-packing-list.txt";
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+});
+try {
+  const saved = localStorage.getItem(storageKey);
+  if (saved) {
+    const parsed = JSON.parse(saved);
+    if (!Array.isArray(parsed) || !parsed.every(item => item && typeof item.name === "string" && typeof item.set === "string" && typeof item.number === "string" && artists.includes(item.artist) && Number.isSafeInteger(item.quantity) && item.quantity > 0)) throw new Error("Saved data has an invalid format");
+    packingList = parsed;
+  }
+} catch (error) {
+  packStatus.className = "error";
+  packStatus.textContent = `Could not load the saved packing list: ${error.message}.`;
+}
+renderPackingList();
+document.getElementById("startup-status").className = "help";
+document.getElementById("startup-status").textContent = offlineData
+  ? `Offline edition: card data and compact previews are included (${offlineData.date}). No Scryfall connection is needed.`
+  : location.protocol === "file:" || location.protocol === "content:"
+  ? "JavaScript is running. This tool is opened as a local file; some phone viewers block its Scryfall requests. If loading fails, share a hosted HTTPS link instead."
+  : "JavaScript is running. Card data and images load from Scryfall.";
+if (offlineData) {
+  document.querySelector('[aria-label="Browser and connection help"] .help:last-child').textContent = "This edition works without internet. Your collection stays on this device. The phone viewer must allow JavaScript and file selection. External card links still require internet.";
+  document.querySelector("#card-list > .help:last-of-type").textContent = "Exact printings are compared with the embedded event snapshot. Printings not in the snapshot (including other languages or newer releases) are reported separately, not verified as non-matches. This snapshot does not update automatically. Compact previews may have small text.";
+}
+loadGallery();
+
+fileInput.addEventListener("change", async () => {
+  const file = fileInput.files[0];
+  if (!file) return;
+  const version = ++fileReadVersion;
+  uploadedList = null;
+  clearFile.hidden = false;
+  matchButton.disabled = true;
+  fileStatus.className = "help";
+  fileStatus.textContent = `Reading ${file.name}…`;
+  status.textContent = "";
+  try {
+    const text = await file.text();
+    if (version !== fileReadVersion) return;
+    const parsed = parseInput(text, /\.csv$/i.test(file.name));
+    uploadedList = parsed;
+    fileStatus.textContent = `Loaded ${file.name}: ${parsed.entries.length} valid rows${parsed.problems.length ? `, ${parsed.problems.length} needing attention` : ""}. Select “Find my matches” to check the file. The pasted list is not used while a file is selected.`;
+  } catch (error) {
+    if (version !== fileReadVersion) return;
+    fileStatus.className = "error";
+    fileStatus.textContent = `Could not read ${file.name}: ${error.message} Choose another file or remove it to use the pasted list.`;
+  } finally {
+    if (version === fileReadVersion) matchButton.disabled = false;
+  }
+});
+
+clearFile.addEventListener("click", () => {
+  fileReadVersion++;
+  fileInput.value = "";
+  uploadedList = null;
+  clearFile.hidden = true;
+  fileStatus.className = "help";
+  fileStatus.textContent = "No file selected. The pasted list will be used.";
+  matchButton.disabled = false;
+  status.textContent = "";
+});
+
+matchButton.addEventListener("click", async () => {
+  results.replaceChildren();
+  matchGroups = [];
+  issues.replaceChildren();
+  status.className = "status";
+  let parsed;
+  try {
+    if (fileInput.files.length && !uploadedList) throw new Error("The selected file could not be read. Choose another file or remove it to use the pasted list.");
+    parsed = uploadedList || parseInput(collection.value);
+  } catch (error) {
+    status.className = "status error";
+    status.textContent = `Could not read the input: ${error.message}`;
+    return;
+  }
+  const { entries } = parsed;
+  const problems = [...parsed.problems];
+  if (!entries.length) {
+    status.className = "status error";
+    status.textContent = "No printings found. Provide a Scryfall ID or a set code and collector number.";
+    addProblemList(problems);
+    return;
+  }
+  matchButton.disabled = true;
+  fileInput.disabled = collection.disabled = clearFile.disabled = true;
+  try {
+    const unique = new Map(entries.map(entry => [entryKey(entry), entry.id ? { id: entry.id } : { set: entry.set, collector_number: entry.number }]));
+    const identifiers = [...unique.values()];
+    const found = new Map();
+    if (offlineData) {
+      for (const card of offlineData.cards) {
+        found.set(`printing:${cardKey(card.set, card.collector_number)}`, card);
+        found.set(`id:${card.id.toLowerCase()}`, card);
+      }
+    }
+    for (let offset = 0; !offlineData && offset < identifiers.length; offset += 75) {
+      status.textContent = `Looking up printings ${offset + 1}–${Math.min(offset + 75, identifiers.length)} of ${identifiers.length}…`;
+      const data = await scryfallRequest("https://api.scryfall.com/cards/collection", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "Accept": "application/json" },
+        body: JSON.stringify({ identifiers: identifiers.slice(offset, offset + 75) })
+      });
+      if (!Array.isArray(data.data) || !Array.isArray(data.not_found)) throw new Error("Scryfall returned an unexpected response.");
+      for (const card of data.data) {
+        found.set(`printing:${cardKey(card.set, card.collector_number)}`, card);
+        if (card.id) found.set(`id:${card.id.toLowerCase()}`, card);
+      }
+    }
+    const groups = new Map();
+    let checked = 0;
+    let matched = 0;
+    let outsideSnapshot = 0;
+    for (const entry of entries) {
+      const card = found.get(entryKey(entry));
+      const description = entry.name || entry.id || `${entry.set.toUpperCase()} #${entry.number}`;
+      if (!card) {
+        if (offlineData) {
+          outsideSnapshot += entry.quantity;
+          continue;
+        }
+        problems.push(`Line ${entry.line}: ${description} — printing not found.`);
+        continue;
+      }
+      if (entry.id && ((entry.set && entry.set !== card.set.toLowerCase()) || (entry.number && entry.number !== card.collector_number.toLowerCase()))) {
+        problems.push(`Line ${entry.line}: ${description} — Scryfall ID identifies ${card.name} (${card.set.toUpperCase()}) ${card.collector_number}; the supplied set code or collector number differs.`);
+        continue;
+      }
+      if (entry.name && !nameMatches(entry.name, card)) {
+        problems.push(`Line ${entry.line}: ${description} — this printing is listed as ${card.name}; check the name and printing.`);
+        continue;
+      }
+      checked += entry.quantity;
+      const matches = cardArtists(card);
+      if (matches.length) matched += entry.quantity;
+      for (const artist of matches) {
+        if (!groups.has(artist)) groups.set(artist, new Map());
+        const group = groups.get(artist);
+        const key = card.id || cardKey(card.set, card.collector_number);
+        const existing = group.get(key);
+        if (existing) existing.quantity += entry.quantity;
+        else group.set(key, { card, quantity: entry.quantity });
+      }
+    }
+    matchGroups = [...groups].sort(([a], [b]) => a.localeCompare(b)).map(([artist, cards]) => [artist, [...cards.values()]]);
+    renderMatches();
+    status.textContent = `Checked ${checked} card${checked === 1 ? "" : "s"}. Found ${matched} matching card${matched === 1 ? "" : "s"} across ${groups.size} artist${groups.size === 1 ? "" : "s"}.${problems.length ? " Some lines need attention below." : ""}`;
+    if (offlineData) status.textContent += ` ${outsideSnapshot} copies are not in the embedded event snapshot and could not be verified. No online lookup was made.`;
+    addProblemList(problems);
+  } catch (error) {
+    status.className = "status error";
+    status.textContent = `Could not complete the lookup: ${error.message} Check your connection and try again.`;
+    addProblemList(problems);
+  } finally {
+    matchButton.disabled = false;
+    fileInput.disabled = collection.disabled = clearFile.disabled = false;
+  }
+});
+</script>
+</body>
+</html>
